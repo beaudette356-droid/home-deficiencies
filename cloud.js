@@ -42,7 +42,8 @@ export const cloud = {
   // null means this Google account has not been invited
   async role() { const s = await getDoc(doc(db, 'members', me())); return s.exists() ? s.data().role : null; },
   open(onIssues, onRooms, onError) {
-    onSnapshot(collection(db, 'issues'), s => onIssues(rows(s), s.metadata.fromCache), onError);
+    // metadata changes are needed to hear "the server agrees" when nothing changed, such as an empty list
+    onSnapshot(collection(db, 'issues'), { includeMetadataChanges: true }, s => onIssues(rows(s), s.metadata.fromCache), onError);
     onSnapshot(collection(db, 'rooms'), s => onRooms(rows(s)), onError);
   },
   // the issue and its new photos are saved together or not at all
