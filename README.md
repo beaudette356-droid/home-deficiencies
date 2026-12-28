@@ -1,6 +1,6 @@
 # Home deficiencies
 
-A phone-friendly web app for logging problems inside and outside a house: pick a location, take one or two photos, type or speak a note, then export a PDF or Excel report. Everyone who is invited shares one list.
+A phone-friendly web app for logging problems inside and outside a house: pick a location, take up to six photos, type or speak a note, then export a PDF or Excel report. Everyone who is invited shares one list.
 
 The page is hosted on GitHub Pages. Google sign-in and the list (photos included) are in Firebase, on its free Spark plan. No card is needed.
 

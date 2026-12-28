@@ -30,7 +30,7 @@ service cloud.firestore {
         && d.status in ['open','fixed']
         && d.room is string && d.room.size() > 0 && d.room.size() <= 60
         && d.note is string && d.note.size() <= 5000
-        && d.photos is list && d.photos.size() <= 2
+        && d.photos is list && d.photos.size() <= 6
         && d.byName is string && d.byName.size() <= 200;
     }
     match /issues/{id} {

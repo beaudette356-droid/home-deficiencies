@@ -110,7 +110,7 @@ import { cloud, configured, speech } from './cloud.js';
 const $ = id => document.getElementById(id);
 const INSIDE = ['Kitchen','Living room','Family room','Dining room','Entry','Hallway','Stairs','Primary bedroom','Ensuite','Bedroom 2','Bedroom 3','Bathroom','Powder room','Laundry','Office','Basement','Utility room','Attic','Garage'];
 const OUTSIDE = ['Front of house','Back of house','Left side of house','Right side of house','Roof','Gutters and downspouts','Front porch and steps','Deck','Patio','Driveway','Walkway','Front yard','Back yard','Side yard','Fence and gates','Shed','Outdoor lights and outlets','Outdoor taps','Drainage and grading'];
-const MAX_PHOTOS = 2;
+const MAX_PHOTOS = 6; // firestore.rules has the same limit
 
 /* ---------- small helpers ---------- */
 // el('button.btn', {onclick}, children) builds DOM; strings become text nodes, never markup
@@ -223,7 +223,7 @@ function home() {
       el('button.btn.small', {async onclick() { if (await ask('Discard the unfinished issue?', 'Discard')) { mode = 'new'; drafts.new = null; keep(); render(); } }}, 'Discard'))));
   if (issues.length) out.push(el('div.seg', {role: 'group', 'aria-label': 'Show', style: out.length ? 'margin-top:16px' : ''},
     [['open','To fix'],['fixed','Fixed'],['all','All']].map(([k, t]) => el('button', {'aria-pressed': filter === k, onclick() { filter = k; render(); }}, `${t} (${pick(k).length})`))));
-  if (loaded && !issues.length) out.push(el('div.empty', {}, el('h2', {}, 'Walk the house, inside and out'), el('p', {style: 'margin-top:8px'}, 'When you spot something wrong, tap Add an issue. Choose the room or outdoor spot, take a photo or two, and say what needs fixing.')));
+  if (loaded && !issues.length) out.push(el('div.empty', {}, el('h2', {}, 'Walk the house, inside and out'), el('p', {style: 'margin-top:8px'}, 'When you spot something wrong, tap Add an issue. Choose the room or outdoor spot, take a photo, and say what needs fixing.')));
   else if (loaded && !list.length) out.push(el('div.empty', {}, el('p', {}, filter === 'open' ? 'Nothing left to fix.' : 'Nothing marked fixed yet.')));
   if (role === 'owner' && list.length) out.push(el('div.row', {style: 'justify-content:flex-end;margin-top:12px'}, el('button.btn.small', {onclick() { picked = new Set(); render(); }}, 'Select to delete')));
   for (const [room, items] of byRoom(list)) out.push(el('section', {}, el('h2.tape', {}, room), items.map(i => row(i))));
@@ -254,24 +254,31 @@ function row(i, picking) {
 }
 
 /* ---------- one issue ---------- */
+// true when this issue has edits that were started but not saved
+const unsaved = id => { const d = drafts.edit; return !!d && d.id === id && (d.note !== d.was.note || d.room !== d.was.room || d.photos.some(p => p.blob) || d.photos.length !== (d.was.photos || []).length); };
 function issueView(id) {
   const i = issues.find(x => x.id === id);
   if (!i) return [el('div.empty', {}, el('p', {}, loaded ? 'This issue is no longer on the list.' : 'Loading…')), bar(el('button.btn', {onclick: () => go('')}, 'Back to list'))];
   const fixed = i.status === 'fixed';
+  const edit = to => { if (!unsaved(i.id)) drafts.edit = {id: i.id, room: i.room, note: i.note, photos: (i.photos || []).map(p => ({...p})), was: {...i}}; mode = 'edit'; keep(); go(to); };
   const act = async fn => { try { await fn(); } catch (e) { toast(why(e)); } };
   return [el('h2.tape', {style: 'margin-top:4px'}, i.room), el('div.stackv', {},
+    unsaved(i.id) && el('div.box', {}, el('p', {}, 'You have changes here that are not saved yet.'), el('div.row', {style: 'margin-top:10px'},
+      el('button.btn.small.main', {onclick: () => edit('new-notes')}, 'Continue'),
+      el('button.btn.small', {async onclick() { if (await ask('Discard your unsaved changes?', 'Discard')) { mode = 'edit'; drafts.edit = null; await keep(); mode = 'new'; keep(); render(); } }}, 'Discard'))),
     el('p.meta', {}, `#${i.n} · Reported ${day(i.createdAt)}${i.byName ? ' by ' + i.byName : ''} · `, el('span.' + i.status, {}, fixed ? 'Fixed ' + day(i.fixedAt) : 'To fix')),
     el('p.note', {}, i.note || 'No notes'),
-    el('div.big.stackv', {}, (i.photos || []).map((p, k) => photoImg(p, `Photo ${k + 1} of the issue`, true))),
     el('div.row', {},
-      el('button.btn.small', {onclick() { mode = 'edit'; drafts.edit = {id: i.id, room: i.room, note: i.note, photos: (i.photos || []).map(p => ({...p})), was: {...i}}; keep(); go('new-notes'); }}, 'Edit'),
-      role === 'owner' && el('button.btn.small.danger', {async onclick() { if (await removeIssues([i])) go(''); }}, 'Delete'))),
+      el('button.btn.small', {onclick: () => edit('new-notes')}, 'Edit notes'),
+      el('button.btn.small', {onclick: () => edit('new-photos')}, (i.photos || []).length < MAX_PHOTOS ? 'Add photos' : 'Change photos'),
+      role === 'owner' && el('button.btn.small.danger', {async onclick() { if (await removeIssues([i])) go(''); }}, 'Delete')),
+    el('div.big.stackv', {}, (i.photos || []).map((p, k) => photoImg(p, `Photo ${k + 1} of the issue`, true)))),
     bar(el('button.btn', {onclick: () => go('')}, 'Back'),
       el('button.btn.main', {onclick: () => act(async () => { await cloud.patch(i.id, fixed ? {status: 'open', fixedAt: null} : {status: 'fixed', fixedAt: Date.now()}); toast(fixed ? 'Back on the to-fix list' : 'Marked as fixed'); })}, fixed ? 'Not fixed after all' : 'Mark as fixed'))];
 }
 
 /* ---------- step 1: room ---------- */
-const steps = n => el('ol.steps', {}, ['Location','Photos','Notes'].map((t, k) => el('li' + (k <= n ? '.on' : ''), k === n ? {'aria-current': 'step'} : {}, t)));
+const steps = n => mode === 'edit' ? null : el('ol.steps', {}, ['Location','Photos','Notes'].map((t, k) => el('li' + (k <= n ? '.on' : ''), k === n ? {'aria-current': 'step'} : {}, t)));
 function roomStep() {
   const d = draft();
   const choose = r => { d.room = r; keep(); go('new-photos'); };
@@ -293,7 +300,7 @@ function roomStep() {
 }
 async function leave() {
   if (mode === 'new' && !draft().room && !draft().photos.length && !draft().note) { drafts.new = null; keep(); }
-  if (mode === 'edit') { const id = draft().id; drafts.edit = null; await keep(); mode = 'new'; keep(); return go('issue-' + id); }
+  if (mode === 'edit') { const id = draft().id; if (unsaved(id) && !await ask('Discard your unsaved changes?', 'Discard')) return; drafts.edit = null; await keep(); mode = 'new'; keep(); return go('issue-' + id); }
   go('');
 }
 
@@ -324,13 +331,17 @@ async function prepare(file) {
 function photoStep() {
   const d = draft(), n = d.photos.length;
   return [steps(1), el('div.stackv', {}, el('h2', {}, n ? `${d.room}: ${n} of ${MAX_PHOTOS} photos` : `${d.room}: take a photo`),
-    n === 0 && el('p', {}, 'Take one or two. A close-up plus a wider shot makes the spot easy to find.'),
+    n === 0 && el('p', {}, `Take at least one, up to ${MAX_PHOTOS}. A close-up plus a wider shot makes the spot easy to find.`),
     n > 0 && el('div.shots', {}, d.photos.map((p, k) => el('div.shot', {}, photoImg(p, `Photo ${k + 1}`, true),
       el('button.btn.small', {onclick: () => shoot('cam', k)}, 'Retake'),
       el('button.btn.small', {onclick() { d.photos.splice(k, 1); keep(); render(); }}, 'Remove')))),
-    n < MAX_PHOTOS && el('div.row', {}, el('button.btn' + (n ? '' : '.main'), {onclick: () => shoot('cam')}, n ? 'Take a second photo' : 'Open camera'), el('button.btn', {onclick: () => shoot('gal')}, 'Choose from gallery'))),
-    bar(el('button.btn', {onclick() { outside = isOut(d.room); go('new-room'); }}, 'Back'), el('button.btn.main', {disabled: !n, onclick: () => go('new-notes')}, 'Next: notes'))];
+    n < MAX_PHOTOS && el('div.row', {}, el('button.btn' + (n ? '' : '.main'), {onclick: () => shoot('cam')}, n ? 'Take another photo' : 'Open camera'), el('button.btn', {onclick: () => shoot('gal')}, 'Choose from gallery')),
+    mode === 'edit' && el('div', {}, el('button.btn.small', {onclick: () => go('new-notes')}, 'Edit notes'))),
+    mode === 'edit' ? editBar() : bar(el('button.btn', {onclick() { outside = isOut(d.room); go('new-room'); }}, 'Back'), el('button.btn.main', {disabled: !n, onclick: () => go('new-notes')}, 'Next: notes'))];
 }
+const saveText = () => saving ? 'Saving…' : mode === 'edit' ? 'Save changes' : 'Save issue';
+const saveBtn = () => el('button.btn.main', {id: 'saveBtn', disabled: saving, onclick: save}, saveText());
+const editBar = () => bar(el('button.btn', {onclick: leave}, 'Cancel'), saveBtn());
 function checkStep() {
   const view = el('div.view', {}, el('img', {src: blobUrl(pending.blob), alt: 'The photo you just took. Tap to zoom.'}));
   view.firstChild.onclick = e => { const r = e.target.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
@@ -371,11 +382,12 @@ function noteStep() {
   const d = draft();
   const box = el('textarea', {id: 'noteBox', maxLength: 5000, value: d.note, placeholder: 'For example: crack in the drywall above the window, about 30 cm long', oninput() { d.note = box.value; keepSoon(); }});
   return [steps(2), el('div.stackv', {}, el('div.row', {style: 'justify-content:space-between'}, el('h2', {}, d.room), el('button.btn.small', {onclick() { outside = isOut(d.room); go('new-room'); }}, 'Change')),
-    d.photos.length > 0 && el('button', {'aria-label': 'Change photos', style: 'border:0;background:none;padding:0;display:flex;gap:10px;text-align:left', onclick: () => go('new-photos')}, d.photos.map((p, k) => { const i = photoImg(p, `Photo ${k + 1}`); i.style = 'width:84px;height:84px;object-fit:cover;border-radius:4px'; return i; })),
+    d.photos.length > 0 && el('button', {'aria-label': 'Change photos', style: 'border:0;background:none;padding:0;display:flex;flex-wrap:wrap;gap:10px;text-align:left', onclick: () => go('new-photos')}, d.photos.map((p, k) => { const i = photoImg(p, `Photo ${k + 1}`); i.style = 'width:84px;height:84px;object-fit:cover;border-radius:4px'; return i; })),
+    mode === 'edit' && el('div', {}, el('button.btn.small', {onclick: () => go('new-photos')}, 'Add or change photos')),
     el('div', {}, el('label', {htmlFor: 'noteBox'}, 'What is wrong?'), box),
     mic ? el('div', {}, el('button.btn.mic', {id: 'micBtn', style: 'width:100%', 'aria-pressed': micState === 'listening', onclick: micClick}, micState === 'listening' ? 'Listening. Tap to stop' : 'Speak your notes'), el('p.partial', {id: 'partial', style: 'margin-top:6px'}))
       : el('p.box', {}, 'To speak instead of typing, tap the box above, then the microphone on your phone\'s keyboard.')),
-    bar(el('button.btn', {onclick: mode === 'edit' ? leave : () => go('new-photos')}, mode === 'edit' ? 'Cancel' : 'Back'), el('button.btn.main', {id: 'saveBtn', disabled: saving, onclick: save}, saving ? 'Saving…' : 'Save issue'))];
+    mode === 'edit' ? editBar() : bar(el('button.btn', {onclick: () => go('new-photos')}, 'Back'), saveBtn())];
 }
 async function save() {
   if (saving) return;
@@ -395,7 +407,7 @@ async function save() {
     const kept = new Set(photos.map(p => p.id)); for (const p of d.was?.photos || []) if (!kept.has(p.id)) cloud.dropPhoto(p.id);
     saving = false; toast((m === 'edit' ? 'Changes saved' : `Issue #${n} saved`) + (how === 'queued' ? ' on this phone. It will be sent when you have a signal.' : '')); filter = 'open';
     go(m === 'edit' ? 'issue-' + d.id : '');
-  } catch (e) { saving = false; if ($('saveBtn')) { $('saveBtn').disabled = false; $('saveBtn').textContent = 'Save issue'; } toast(e.say || why(e) + ' Your issue is still here, so you can try again.'); }
+  } catch (e) { saving = false; if ($('saveBtn')) { $('saveBtn').disabled = false; $('saveBtn').textContent = saveText(); } toast(e.say || why(e) + ' Your issue is still here, so you can try again.'); }
 }
 function why(e) {
   return e?.say || {'permission-denied': 'Your account is not allowed to do that.', 'resource-exhausted': 'The free daily limit was reached or storage is full. Try again tomorrow.', unauthenticated: 'Please sign in again.'}[e?.code] || 'Could not reach your list. Check your connection.';
@@ -465,8 +477,9 @@ const heading = () => ({open: 'Issues to fix', fixed: 'Fixed issues', all: 'All 
 
 async function makeXlsx(items, pics) {
   await lib('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
+  const shots = Math.max(2, ...items.map(i => (i.photos || []).length));
   const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('Deficiencies', {views: [{state: 'frozen', ySplit: 1}], pageSetup: {orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: '1:1'}});
-  ws.columns = [['No.',7],['Area',10],['Location',22],['Issue',48],['Status',11],['Reported',14],['Fixed',14],['Reported by',20],['Photo 1',24],['Photo 2',24]].map(([header, width]) => ({header, width}));
+  ws.columns = [['No.',7],['Area',10],['Location',22],['Issue',48],['Status',11],['Reported',14],['Fixed',14],['Reported by',20],...Array.from({length: shots}, (_, k) => ['Photo ' + (k + 1), 24])].map(([header, width]) => ({header, width}));
   const top = ws.getRow(1); top.height = 24;
   top.eachCell(c => { c.font = {bold: true, color: {argb: 'FFFFFFFF'}}; c.fill = {type: 'pattern', pattern: 'solid', fgColor: {argb: 'FF1769B0'}}; c.alignment = {vertical: 'middle'}; });
   // Excel dates carry no time zone, so store the local calendar day
@@ -476,8 +489,8 @@ async function makeXlsx(items, pics) {
     const lines = String(i.note).split('\n').reduce((s, l) => s + Math.max(1, Math.ceil(l.length / 46)), 0);
     r.height = Math.min(400, Math.max(126, lines * 15 + 8)); r.alignment = {vertical: 'top', wrapText: true};
     for (const c of [6, 7]) r.getCell(c).numFmt = 'yyyy-mm-dd';
-    for (let c = 1; c <= 10; c++) r.getCell(c).border = {bottom: {style: 'thin', color: {argb: 'FFC5D5E2'}}};
-    (i.photos || []).slice(0, 2).forEach((p, j) => { const pic = pics.get(p.id); if (!pic) { r.getCell(9 + j).value = 'Photo unavailable'; return; }
+    for (let c = 1; c <= 8 + shots; c++) r.getCell(c).border = {bottom: {style: 'thin', color: {argb: 'FFC5D5E2'}}};
+    (i.photos || []).forEach((p, j) => { const pic = pics.get(p.id); if (!pic) { r.getCell(9 + j).value = 'Photo unavailable'; return; }
       const [width, height] = fit(pic, 160, 158); ws.addImage(wb.addImage({base64: pic.data, extension: 'jpeg'}), {tl: {col: 8 + j + .03, row: k + 1 + .03}, ext: {width, height}, editAs: 'oneCell'}); });
   });
   ws.autoFilter = {from: 'A1', to: 'G1'};
@@ -495,13 +508,13 @@ async function makePdf(items, pics) {
   text('Home deficiencies', M, 12, 20, true, [255,255,255]); text(t(`${heading()} (${items.length}) - ${day(Date.now())}`), M, 19, 11, false, [255,255,255]);
   let room = null;
   for (const i of items) {
-    const ps = (i.photos || []).slice(0, 2).map(p => pics.get(p.id)).filter(Boolean).map(p => ({p, s: fit(p, 90, 78)})), ph = Math.max(0, ...ps.map(q => q.s[1]));
+    const ps = (i.photos || []).map(p => pics.get(p.id)).filter(Boolean).map(p => ({p, s: fit(p, 90, 78)})), tall = r => Math.max(0, ...r.map(q => q.s[1])), ph = tall(ps.slice(0, 2));
     pdf.setFont('helvetica', 'normal'); pdf.setFontSize(11); const lines = pdf.splitTextToSize(t(i.note) || 'No notes', W - 2 * M);
     if (y + (i.room !== room ? 12 : 0) + 7 + Math.min(lines.length, 6) * 5 + ph + 4 > end) page();
     if (i.room !== room) { room = i.room; pdf.setFillColor(227, 240, 251); pdf.rect(M, y - 5, W - 2 * M, 8, 'F'); text(t((isOut(room) ? 'Outside: ' : 'Inside: ') + room), M + 3, y + .7, 13, true); y += 11; }
     text(`#${i.n}`, M, y, 11, true); text(t(`Reported ${day(i.createdAt)}${i.byName ? ' by ' + i.byName : ''}   ${i.status === 'fixed' ? 'Fixed ' + day(i.fixedAt) : 'To fix'}`), M + 14, y, 10, false, [82,99,114]); y += 6;
     for (const l of lines) { if (y > end) page(); text(l, M, y, 11); y += 5; }
-    if (ps.length) { if (y + ph > end) page(); ps.forEach((q, k) => pdf.addImage(q.p.data, 'JPEG', M + k * 95, y - 2, q.s[0], q.s[1])); y += ph + 2; }
+    for (let k = 0; k < ps.length; k += 2) { const pair = ps.slice(k, k + 2), h = tall(pair); if (y + h > end) page(); pair.forEach((q, j) => pdf.addImage(q.p.data, 'JPEG', M + j * 95, y - 2, q.s[0], q.s[1])); y += h + 4; }
     pdf.setDrawColor(197, 213, 226); pdf.line(M, y + 1, W - M, y + 1); y += 9;
   }
   const n = pdf.getNumberOfPages(); for (let k = 1; k <= n; k++) { pdf.setPage(k); text(`Page ${k} of ${n}`, W - M - 20, H - 8, 9, false, [82,99,114]); }
