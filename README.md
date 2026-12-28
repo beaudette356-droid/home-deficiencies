@@ -22,7 +22,7 @@ The page is hosted on GitHub Pages. Google sign-in and the list (photos included
 
 ## Using it
 
-- Open the page in Chrome on a phone or computer and sign in with Google. On a phone, use Chrome's menu > *Add to Home screen*.
+- Open the page in Chrome on a phone or computer and sign in with Google. Tap *Add to phone* to put it on the home screen like an app.
 - The admin adds people under **People and account**. Only the admin can delete issues or manage people.
 - For an authenticator code at sign-in, each person turns on 2-Step Verification in their own Google Account.
 

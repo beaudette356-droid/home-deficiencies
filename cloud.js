@@ -53,7 +53,16 @@ export const cloud = {
     return send(b.commit());
   },
   patch(id, data) { return send(updateDoc(doc(db, 'issues', id), data)); },
-  remove(id) { return send(deleteDoc(doc(db, 'issues', id))); },
+  // issues and their photos go together; a batch holds at most 500 deletes
+  async remove(list) {
+    let how = 'saved';
+    for (let k = 0; k < list.length; k += 150) {
+      const b = writeBatch(db);
+      for (const i of list.slice(k, k + 150)) { b.delete(doc(db, 'issues', i.id)); for (const p of i.photos || []) b.delete(doc(db, 'photos', p.id)); }
+      if (await send(b.commit()) === 'queued') how = 'queued';
+    }
+    return how;
+  },
   addRoom(id, name, out) { return send(setDoc(doc(db, 'rooms', id), { name, out })); },
   removeRoom(id) { return send(deleteDoc(doc(db, 'rooms', id))); },
   dropPhoto(id) { return send(deleteDoc(doc(db, 'photos', id))).catch(() => {}); },

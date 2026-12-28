@@ -8,6 +8,11 @@
 <meta name="theme-color" content="#1769b0">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script>
+// Chrome offers installation once, possibly before the app has loaded, so catch it here
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.installOffer = e; dispatchEvent(new Event('installchange')); });
+</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
 <style>
 :root{color-scheme:light dark;
@@ -48,6 +53,13 @@ clip-path:polygon(0 0,100% 0,calc(100% - 6px) 18%,100% 34%,calc(100% - 7px) 52%,
 .issue img,.issue .none{width:88px;height:88px;object-fit:cover;border-radius:4px;background:var(--tint);display:block}
 .issue .txt{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .meta{color:var(--soft);font-size:15px}
+.issue.pick{grid-template-columns:32px 88px minmax(0,1fr);align-items:center}
+.issue.pick[aria-checked=true]{background:var(--tint)}
+.tick{width:28px;height:28px;border:2px solid var(--soft);border-radius:6px;display:grid;place-items:center;font-weight:700;line-height:1}
+[aria-checked=true]>.tick{background:var(--tape);border-color:var(--tape);color:#fff}
+.install{display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;align-items:center;margin-bottom:16px}
+.empty+.install{margin-top:16px}
+.install img{width:56px;height:56px;border-radius:12px}
 .fixed{color:var(--ok);font-weight:600}.open{color:var(--act);font-weight:600}
 .seg{display:flex;border:2px solid var(--tape);border-radius:6px;overflow:hidden}
 .seg button{flex:1;min-height:44px;border:0;background:none;font-weight:500}
@@ -133,6 +145,8 @@ const local = {
 /* ---------- state ---------- */
 let issues = [], extraRooms = [], loaded = false;
 let filter = 'open', role = null, user = null, people = [], gate = 'loading', editRooms = false, outside = false, saving = false;
+// ids ticked for deletion, or null when not selecting
+let picked = null;
 let mode = 'new', drafts = {new: null, edit: null}, pending = null, swapAt = -1;
 const draft = () => drafts[mode];
 const keep = () => { local.set('mode', mode); return draft() ? local.set('draft-' + mode, draft()) : local.del('draft-' + mode); };
@@ -155,7 +169,7 @@ const pick = f => issues.filter(i => f === 'all' || i.status === f);
 
 /* ---------- navigation: each screen is a #name so the phone's Back button works ---------- */
 const go = h => { if (location.hash.slice(1) === h) render(); else location.hash = h; };
-addEventListener('hashchange', () => { stopMic(); render(); scrollTo(0, 0); });
+addEventListener('hashchange', () => { stopMic(); picked = null; render(); scrollTo(0, 0); });
 
 function render() {
   const h = location.hash.slice(1), m = $('main');
@@ -177,12 +191,32 @@ function render() {
 }
 const bar = (...b) => el('div.bar', {}, el('div', {}, b));
 
+/* ---------- add to phone ---------- */
+const flag = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch { return null; } };
+const isApp = () => matchMedia('(display-mode: standalone)').matches, phone = /Android|iPhone|iPad/i.test(navigator.userAgent);
+addEventListener('installchange', () => { flag('installed', ''); if (calm() || location.hash === '#people' && !$('invite')?.value) render(); });
+addEventListener('appinstalled', () => { window.installOffer = null; flag('installed', '1'); toast('Added. Open it from its icon from now on.'); if (calm()) render(); });
+async function install() {
+  const offer = window.installOffer;
+  if (offer) { window.installOffer = null; offer.prompt(); await offer.userChoice; return render(); }
+  ask(/iPhone|iPad/i.test(navigator.userAgent) ? 'Tap the Share button, then Add to Home Screen.' : 'Open this page in Chrome, tap the ⋮ menu at the top right, then tap Add to Home screen or Install app.', 'OK');
+}
+// always: the account page offers it even after "Not now"
+function installBox(always) {
+  if (isApp() || flag('installed') || !(phone || window.installOffer) || !always && flag('installLater')) return null;
+  return el('div.box.install', {}, el('img', {src: 'icon-192.png', alt: ''}), el('div', {}, el('p', {}, phone ? 'Put this on your home screen and open it like any other app.' : 'Install this on your computer and open it in its own window.'),
+    el('div.row', {style: 'margin-top:10px'}, el('button.btn.small.main', {id: 'installBtn', onclick: install}, phone ? 'Add to phone' : 'Install'),
+      !always && el('button.btn.small', {onclick() { flag('installLater', '1'); render(); }}, 'Not now'))));
+}
+
 /* ---------- list ---------- */
 function startNew() {
   mode = 'new'; drafts.new = {id: newId(), room: '', photos: [], note: ''}; keep(); go('new-room');
 }
 function home() {
   const list = pick(filter), out = [];
+  if (picked) return pickView(list);
+  const box = installBox(); if (box) out.push(box);
   if (drafts.new) out.push(el('div.box', {}, el('p', {}, `You have an unfinished issue${drafts.new.room ? ' for ' + drafts.new.room : ''}.`),
     el('div.row', {style: 'margin-top:10px'},
       el('button.btn.small.main', {onclick() { mode = 'new'; go(drafts.new.photos.length ? 'new-notes' : drafts.new.room ? 'new-photos' : 'new-room'); }}, 'Continue'),
@@ -191,14 +225,31 @@ function home() {
     [['open','To fix'],['fixed','Fixed'],['all','All']].map(([k, t]) => el('button', {'aria-pressed': filter === k, onclick() { filter = k; render(); }}, `${t} (${pick(k).length})`))));
   if (loaded && !issues.length) out.push(el('div.empty', {}, el('h2', {}, 'Walk the house, inside and out'), el('p', {style: 'margin-top:8px'}, 'When you spot something wrong, tap Add an issue. Choose the room or outdoor spot, take a photo or two, and say what needs fixing.')));
   else if (loaded && !list.length) out.push(el('div.empty', {}, el('p', {}, filter === 'open' ? 'Nothing left to fix.' : 'Nothing marked fixed yet.')));
-  for (const [room, items] of byRoom(list)) out.push(el('section', {}, el('h2.tape', {}, room), items.map(row)));
+  if (role === 'owner' && list.length) out.push(el('div.row', {style: 'justify-content:flex-end;margin-top:12px'}, el('button.btn.small', {onclick() { picked = new Set(); render(); }}, 'Select to delete')));
+  for (const [room, items] of byRoom(list)) out.push(el('section', {}, el('h2.tape', {}, room), items.map(i => row(i))));
   if (loaded) out.push(el('button.btn.small', {style: 'margin-top:28px', onclick: () => go('people')}, role === 'owner' ? 'People and account' : 'Account'));
   out.push(bar(el('button.btn.main', {disabled: !loaded, onclick() { drafts.new ? (mode = 'new', go('new-room')) : startNew(); }}, 'Add an issue')));
   return out;
 }
-function row(i) {
-  const p = i.photos?.[0];
-  return el('button.issue', {onclick: () => go('issue-' + i.id)}, p ? photoImg(p, '') : el('span.none'),
+// owner only: tick issues, then delete them together
+function pickView(list) {
+  const chosen = list.filter(i => picked.has(i.id)), n = chosen.length, all = n === list.length;
+  const stop = () => { picked = null; render(); };
+  if (!list.length) { picked = null; return home(); }
+  return [el('div.row', {style: 'justify-content:space-between'}, el('h2', {role: 'status'}, n ? `${n} selected` : 'Tap the issues to delete'),
+      el('button.btn.small', {onclick() { picked = new Set(all ? [] : list.map(i => i.id)); render(); }}, all ? 'Clear all' : 'Select all')),
+    ...[...byRoom(list)].map(([room, items]) => el('section', {}, el('h2.tape', {}, room), items.map(i => row(i, true)))),
+    bar(el('button.btn', {onclick: stop}, 'Cancel'), el('button.btn.danger', {disabled: !n, async onclick() { if (await removeIssues(chosen)) stop(); }}, n ? `Delete ${n}` : 'Delete'))];
+}
+async function removeIssues(list) {
+  const n = list.length;
+  if (!await ask(n === 1 ? `Delete issue #${list[0].n} and its photos? This cannot be undone.` : `Delete ${n} issues and their photos? This cannot be undone.`, 'Delete')) return false;
+  try { const how = await cloud.remove(list); toast((n === 1 ? 'Issue deleted' : `${n} issues deleted`) + (how === 'queued' ? ' on this device. The change will be sent when you have a signal.' : '')); return true; }
+  catch (e) { toast(why(e)); return false; }
+}
+function row(i, picking) {
+  const p = i.photos?.[0], on = picking && picked.has(i.id);
+  return el('button.issue' + (picking ? '.pick' : ''), picking ? {role: 'checkbox', 'aria-checked': on, onclick() { on ? picked.delete(i.id) : picked.add(i.id); render(); }} : {onclick: () => go('issue-' + i.id)}, picking && el('span.tick', {}, on ? '✓' : ''), p ? photoImg(p, '') : el('span.none'),
     el('span', {}, el('span.txt', {}, i.note || 'No notes'), el('span.meta', {}, `#${i.n} · ${day(i.createdAt)} `, filter === 'all' && el('span.' + i.status, {}, i.status === 'fixed' ? 'Fixed' : 'To fix'))));
 }
 
@@ -214,10 +265,7 @@ function issueView(id) {
     el('div.big.stackv', {}, (i.photos || []).map((p, k) => photoImg(p, `Photo ${k + 1} of the issue`, true))),
     el('div.row', {},
       el('button.btn.small', {onclick() { mode = 'edit'; drafts.edit = {id: i.id, room: i.room, note: i.note, photos: (i.photos || []).map(p => ({...p})), was: {...i}}; keep(); go('new-notes'); }}, 'Edit'),
-      role === 'owner' && el('button.btn.small.danger', {async onclick() {
-        if (!await ask('Delete this issue and its photos? This cannot be undone.', 'Delete')) return;
-        act(async () => { await cloud.remove(i.id); go(''); for (const p of i.photos || []) cloud.dropPhoto(p.id); toast('Issue deleted'); });
-      }}, 'Delete'))),
+      role === 'owner' && el('button.btn.small.danger', {async onclick() { if (await removeIssues([i])) go(''); }}, 'Delete'))),
     bar(el('button.btn', {onclick: () => go('')}, 'Back'),
       el('button.btn.main', {onclick: () => act(async () => { await cloud.patch(i.id, fixed ? {status: 'open', fixedAt: null} : {status: 'fixed', fixedAt: Date.now()}); toast(fixed ? 'Back on the to-fix list' : 'Marked as fixed'); })}, fixed ? 'Not fixed after all' : 'Mark as fixed'))];
 }
@@ -361,7 +409,7 @@ async function doSignOut() { try { await cloud.signOut(); for (const k of ['draf
 function gateView() {
   const box = (title, text, ...b) => [el('div.empty', {}, el('h2', {}, title), el('p', {style: 'margin:8px 0 20px'}, text), ...b)];
   if (gate === 'setup') return box('Setup is not finished', 'Add your Firebase project details to firebase-config.js. The README has the steps.');
-  if (gate === 'out') return box('Sign in to see the list', 'Use the Google account that was invited.', el('button.btn.main', {id: 'signIn', onclick: doSignIn}, 'Sign in with Google'));
+  if (gate === 'out') return box('Sign in to see the list', 'Use the Google account that was invited.', el('button.btn.main', {id: 'signIn', onclick: doSignIn}, 'Sign in with Google')).concat(installBox() || []);
   if (gate === 'denied') return box('This account is not invited', `${user.email} does not have access. Ask the owner to add it, or use another account.`, el('div.row', {}, el('button.btn.main', {onclick: check}, 'Check again'), el('button.btn', {onclick: doSignOut}, 'Use another account')));
   if (gate === 'offline') return box('No connection', 'The app could not check your account.', el('button.btn.main', {onclick: check}, 'Try again'));
   return [el('p', {}, 'Loading…')];
@@ -370,7 +418,7 @@ function peopleView() {
   const input = el('input', {type: 'email', id: 'invite', placeholder: 'name@gmail.com', autocomplete: 'off'});
   const add = async e => { e.preventDefault(); const m = input.value.trim().toLowerCase(); if (!/^[^@\s/]+@[^@\s/]+$/.test(m)) return toast('Enter their full Google email address.'); if (people.some(p => p.id === m)) return toast('They already have access.'); try { await cloud.invite(m); input.value = ''; if (location.hash === '#people') render(); toast(m + ' can now sign in'); } catch (x) { toast(why(x)); } };
   return [el('div.stackv', {}, el('h2', {}, role === 'owner' ? 'People and account' : 'Account'),
-    el('p', {}, `Signed in as ${user.email}`), el('div', {}, el('button.btn.small', {onclick: doSignOut}, 'Sign out')),
+    el('p', {}, `Signed in as ${user.email}`), el('div', {}, el('button.btn.small', {onclick: doSignOut}, 'Sign out')), installBox(true),
     role === 'owner' && el('div.stackv', {}, el('h2', {}, 'Who can use the list'),
       people.map(p => el('div.row', {style: 'justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:10px;flex-wrap:nowrap'}, el('span', {style: 'overflow-wrap:anywhere'}, p.id, el('span.meta', {}, p.role === 'owner' ? ' (owner)' : '')),
         p.role !== 'owner' && el('button.btn.small.danger', {async onclick() { if (await ask(`Remove ${p.id}? They will no longer see the list. Issues they added stay.`, 'Remove')) cloud.uninvite(p.id).catch(x => toast(why(x))); }}, 'Remove'))),
