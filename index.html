@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Home deficiencies</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1769b0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#0c1620);--ink:light-dark(#10202e,#eaf2f8);--soft:light-dark(#526372,#a3b6c5);
+--tape:light-dark(#1769b0,#2b7fc9);--tint:light-dark(#e3f0fb,#16293a);--line:light-dark(#c5d5e2,#2b4256);
+--act:light-dark(#c93a10,#ff8a5f);--ok:light-dark(#19703f,#6fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.tape,.btn{font-family:"Barlow Semi Condensed",Barlow,system-ui,sans-serif}
+h1{font-size:34px;line-height:1.05;margin:0;font-weight:700}
+h2{font-size:22px;line-height:1.2;margin:0}
+p{margin:0}
+main{max-width:720px;margin:0 auto;padding:16px 16px 120px}
+header{background:var(--tape);color:#fff}
+header>div{max-width:720px;margin:0 auto;padding:18px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+header p{opacity:.95}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+.btn{min-height:52px;padding:10px 18px;border-radius:6px;border:2px solid var(--tape);background:var(--bg);color:var(--ink);font-weight:600;font-size:19px;display:inline-flex;align-items:center;justify-content:center;gap:10px;text-align:center}
+.btn.main{background:var(--tape);color:#fff}
+.btn.danger{border-color:var(--act);color:var(--act)}
+.btn.small{min-height:44px;font-size:17px;padding:6px 14px}
+.btn:disabled{opacity:.5;cursor:default}
+header .btn{border-color:#fff;background:transparent;color:#fff}
+.bar{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);z-index:5}
+.bar>div{max-width:720px;margin:0 auto;padding:12px 16px;display:flex;gap:12px}
+.bar .btn{flex:1}
+.bar .btn.main{flex:2}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.stackv{display:grid;gap:16px}
+/* torn painter's tape */
+.tape{display:inline-block;background:var(--tape);color:#fff;font-weight:700;font-size:20px;line-height:1.2;padding:7px 22px;margin:26px 0 6px -4px;max-width:100%;overflow-wrap:anywhere;
+clip-path:polygon(0 0,100% 0,calc(100% - 6px) 18%,100% 34%,calc(100% - 7px) 52%,100% 70%,calc(100% - 5px) 86%,100% 100%,0 100%,6px 84%,0 66%,7px 48%,0 30%,5px 14%)}
+.issue{display:grid;grid-template-columns:88px minmax(0,1fr);gap:14px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 0;align-items:start}
+.issue img,.issue .none{width:88px;height:88px;object-fit:cover;border-radius:4px;background:var(--tint);display:block}
+.issue .txt{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.meta{color:var(--soft);font-size:15px}
+.fixed{color:var(--ok);font-weight:600}.open{color:var(--act);font-weight:600}
+.seg{display:flex;border:2px solid var(--tape);border-radius:6px;overflow:hidden}
+.seg button{flex:1;min-height:44px;border:0;background:none;font-weight:500}
+.seg button[aria-pressed=true]{background:var(--tape);color:#fff}
+.rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px}
+.rooms button{min-height:56px;padding:8px 10px;border:2px solid var(--line);border-radius:6px;background:var(--bg);font-weight:500;overflow-wrap:anywhere;line-height:1.2}
+.rooms button[aria-pressed=true]{background:var(--tape);border-color:var(--tape);color:#fff}
+input[type=text],input[type=email],textarea,select{width:100%;min-height:52px;padding:12px;border:2px solid var(--line);border-radius:6px;background:var(--bg)}
+textarea{min-height:190px;resize:vertical;display:block}
+label{font-weight:600;display:block;margin-bottom:6px}
+.shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.shot{display:grid;gap:8px}
+.shot img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:4px;background:var(--tint);display:block}
+.big img{width:100%;border-radius:4px;display:block;background:var(--tint)}
+.note{white-space:pre-wrap;overflow-wrap:anywhere;font-size:18px}
+.box{background:var(--tint);padding:14px 16px;border-radius:6px}
+.warn{background:var(--act);color:light-dark(#fff,#10202e);padding:12px 16px;font-weight:500}
+.empty{background:var(--tint);padding:34px 22px;margin-top:20px;border-radius:6px}
+.steps{display:flex;gap:6px;margin:2px 0 18px;padding:0;list-style:none}
+.steps li{flex:1;border-top:6px solid var(--line);padding-top:6px;color:var(--soft);font-size:15px}
+.steps .on{border-color:var(--tape);color:var(--ink);font-weight:600}
+.check{position:fixed;inset:0;background:#07101a;color:#fff;display:flex;flex-direction:column;z-index:20}
+.check .view{flex:1;overflow:auto;display:flex}
+.check .view img{margin:auto;max-width:100%;max-height:100%;display:block;cursor:zoom-in}
+.check .view.zoom{display:block}.check .view.zoom img{max-width:none;max-height:none;width:280%;cursor:zoom-out}
+.check .foot{padding:14px 16px;display:grid;gap:12px;max-width:720px;width:100%;margin:0 auto}
+.check .btn{flex:1;background:transparent;border-color:#fff;color:#fff}.check .btn.main{background:#2b7fc9;border-color:#2b7fc9}
+.mic[aria-pressed=true]{background:var(--act);border-color:var(--act);color:light-dark(#fff,#10202e)}
+.partial{color:var(--soft);font-style:italic;min-height:1.5em}
+dialog{border:0;border-radius:8px;padding:22px;max-width:min(420px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#07101ab0}
+#toast{position:fixed;left:16px;right:16px;bottom:96px;margin:auto;max-width:480px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:6px;z-index:30;text-align:center}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div><div><h1>Home deficiencies</h1><p id="count">Loading your list…</p></div><button class="btn small" id="reportBtn">Report</button></div></header>
+<div id="offline" class="warn" role="status" hidden></div>
+<main id="main"></main>
+<div id="toast" role="status" hidden></div>
+<dialog id="ask"><p id="askText"></p><div class="row" style="margin-top:18px"><button class="btn small" id="askNo">Cancel</button><button class="btn small danger" id="askYes"></button></div></dialog>
+<!-- capture opens the phone's own camera app; the second input opens the gallery -->
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<input type="file" id="gal" accept="image/*" hidden>
+
+<script type="module">
+import { cloud, configured, speech } from './cloud.js';
+const $ = id => document.getElementById(id);
+const INSIDE = ['Kitchen','Living room','Family room','Dining room','Entry','Hallway','Stairs','Primary bedroom','Ensuite','Bedroom 2','Bedroom 3','Bathroom','Powder room','Laundry','Office','Basement','Utility room','Attic','Garage'];
+const OUTSIDE = ['Front of house','Back of house','Left side of house','Right side of house','Roof','Gutters and downspouts','Front porch and steps','Deck','Patio','Driveway','Walkway','Front yard','Back yard','Side yard','Fence and gates','Shed','Outdoor lights and outlets','Outdoor taps','Drainage and grading'];
+const MAX_PHOTOS = 2;
+
+/* ---------- small helpers ---------- */
+// el('button.btn', {onclick}, children) builds DOM; strings become text nodes, never markup
+function el(tag, props, ...kids) {
+  const [name, ...cls] = tag.split('.'), n = document.createElement(name);
+  if (cls.length) n.className = cls.join(' ');
+  for (const [k, v] of Object.entries(props || {})) k in n && !k.startsWith('aria') ? n[k] = v : n.setAttribute(k, v);
+  n.append(...kids.flat().filter(k => k != null && k !== false));
+  return n;
+}
+let toastTimer;
+function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, 4500); }
+function ask(text, yes) {
+  $('askText').textContent = text; $('askYes').textContent = yes; $('ask').showModal();
+  return new Promise(r => {
+    const done = v => { $('ask').onclose = null; $('ask').close(); r(v); };
+    $('askYes').onclick = () => done(true); $('askNo').onclick = () => done(false); $('ask').onclose = () => r(false);
+  });
+}
+const day = t => t ? new Date(t).toLocaleDateString(undefined, {year:'numeric', month:'short', day:'numeric'}) : '';
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+/* ---------- unfinished issue, kept on this phone (Android may close the tab while the camera is open) ---------- */
+const local = {
+  open: () => new Promise((ok, no) => { const r = indexedDB.open('home-deficiencies', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }),
+  async run(mode, fn) { try { const d = await (this.d ||= this.open()); return await new Promise((ok, no) => { const q = fn(d.transaction('kv', mode).objectStore('kv')); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); } catch { return undefined; } },
+  get(k) { return this.run('readonly', s => s.get(k)); },
+  set(k, v) { return this.run('readwrite', s => s.put(v, k)); },
+  del(k) { return this.run('readwrite', s => s.delete(k)); },
+};
+
+/* ---------- state ---------- */
+let issues = [], extraRooms = [], loaded = false;
+let filter = 'open', role = null, user = null, people = [], gate = 'loading', editRooms = false, outside = false, saving = false;
+let mode = 'new', drafts = {new: null, edit: null}, pending = null, swapAt = -1;
+const draft = () => drafts[mode];
+const keep = () => { local.set('mode', mode); return draft() ? local.set('draft-' + mode, draft()) : local.del('draft-' + mode); };
+let keepTimer; const keepSoon = () => { clearTimeout(keepTimer); keepTimer = setTimeout(keep, 300); };
+const urls = new WeakMap();
+const blobUrl = b => { if (!urls.has(b)) urls.set(b, URL.createObjectURL(b)); return urls.get(b); };
+// lists show the small copy stored with the issue; full: true fetches the real photo
+function photoImg(p, alt, full) {
+  const i = el('img', {alt});
+  if (p.blob) i.src = blobUrl(p.blob);
+  else { if (/^data:image\/jpeg;base64,/.test(p.thumb)) i.src = p.thumb; if (full) cloud.photoUrl(p.id).then(u => i.src = u, () => { i.alt = 'Photo unavailable'; toast('A photo could not be loaded. Check your connection.'); }); }
+  return i;
+}
+const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+const roomsOn = out => { const list = [...(out ? OUTSIDE : INSIDE)]; for (const r of extraRooms) if (!!r.out === out && !list.some(x => same(x, r.name))) list.push(String(r.name)); return list; };
+const allRooms = () => [...roomsOn(false), ...roomsOn(true)];
+const isOut = room => roomsOn(true).some(r => same(r, room));
+const byRoom = list => { const order = allRooms(), m = new Map(); for (const i of [...list].sort((a, b) => (order.indexOf(a.room) + 1 || 999) - (order.indexOf(b.room) + 1 || 999) || a.n - b.n)) { if (!m.has(i.room)) m.set(i.room, []); m.get(i.room).push(i); } return m; };
+const pick = f => issues.filter(i => f === 'all' || i.status === f);
+
+/* ---------- navigation: each screen is a #name so the phone's Back button works ---------- */
+const go = h => { if (location.hash.slice(1) === h) render(); else location.hash = h; };
+addEventListener('hashchange', () => { stopMic(); render(); scrollTo(0, 0); });
+
+function render() {
+  const h = location.hash.slice(1), m = $('main');
+  if (gate !== 'in') { $('reportBtn').hidden = true; $('count').textContent = 'Issues inside and outside the house'; return m.replaceChildren(...gateView()); }
+  const open = pick('open').length;
+  $('count').textContent = !loaded ? 'Loading your list…' : open ? `${open} to fix` : issues.length ? 'Everything is fixed' : 'No issues yet';
+  let v;
+  if (h.startsWith('new-') && !draft()) v = home();
+  else if (h === 'new-room') v = roomStep();
+  else if (h === 'new-photos') v = photoStep();
+  else if (h === 'new-check') v = pending ? checkStep() : photoStep();
+  else if (h === 'new-notes') v = noteStep();
+  else if (h === 'report') v = reportView();
+  else if (h === 'people') v = peopleView();
+  else if (h.startsWith('issue-')) v = issueView(h.slice(6));
+  else v = home();
+  $('reportBtn').hidden = h !== '';
+  m.replaceChildren(...v.filter(Boolean));
+}
+const bar = (...b) => el('div.bar', {}, el('div', {}, b));
+
+/* ---------- list ---------- */
+function startNew() {
+  mode = 'new'; drafts.new = {id: newId(), room: '', photos: [], note: ''}; keep(); go('new-room');
+}
+function home() {
+  const list = pick(filter), out = [];
+  if (drafts.new) out.push(el('div.box', {}, el('p', {}, `You have an unfinished issue${drafts.new.room ? ' for ' + drafts.new.room : ''}.`),
+    el('div.row', {style: 'margin-top:10px'},
+      el('button.btn.small.main', {onclick() { mode = 'new'; go(drafts.new.photos.length ? 'new-notes' : drafts.new.room ? 'new-photos' : 'new-room'); }}, 'Continue'),
+      el('button.btn.small', {async onclick() { if (await ask('Discard the unfinished issue?', 'Discard')) { mode = 'new'; drafts.new = null; keep(); render(); } }}, 'Discard'))));
+  if (issues.length) out.push(el('div.seg', {role: 'group', 'aria-label': 'Show', style: out.length ? 'margin-top:16px' : ''},
+    [['open','To fix'],['fixed','Fixed'],['all','All']].map(([k, t]) => el('button', {'aria-pressed': filter === k, onclick() { filter = k; render(); }}, `${t} (${pick(k).length})`))));
+  if (loaded && !issues.length) out.push(el('div.empty', {}, el('h2', {}, 'Walk the house, inside and out'), el('p', {style: 'margin-top:8px'}, 'When you spot something wrong, tap Add an issue. Choose the room or outdoor spot, take a photo or two, and say what needs fixing.')));
+  else if (loaded && !list.length) out.push(el('div.empty', {}, el('p', {}, filter === 'open' ? 'Nothing left to fix.' : 'Nothing marked fixed yet.')));
+  for (const [room, items] of byRoom(list)) out.push(el('section', {}, el('h2.tape', {}, room), items.map(row)));
+  if (loaded) out.push(el('button.btn.small', {style: 'margin-top:28px', onclick: () => go('people')}, role === 'owner' ? 'People and account' : 'Account'));
+  out.push(bar(el('button.btn.main', {disabled: !loaded, onclick() { drafts.new ? (mode = 'new', go('new-room')) : startNew(); }}, 'Add an issue')));
+  return out;
+}
+function row(i) {
+  const p = i.photos?.[0];
+  return el('button.issue', {onclick: () => go('issue-' + i.id)}, p ? photoImg(p, '') : el('span.none'),
+    el('span', {}, el('span.txt', {}, i.note || 'No notes'), el('span.meta', {}, `#${i.n} · ${day(i.createdAt)} `, filter === 'all' && el('span.' + i.status, {}, i.status === 'fixed' ? 'Fixed' : 'To fix'))));
+}
+
+/* ---------- one issue ---------- */
+function issueView(id) {
+  const i = issues.find(x => x.id === id);
+  if (!i) return [el('div.empty', {}, el('p', {}, loaded ? 'This issue is no longer on the list.' : 'Loading…')), bar(el('button.btn', {onclick: () => go('')}, 'Back to list'))];
+  const fixed = i.status === 'fixed';
+  const act = async fn => { try { await fn(); } catch (e) { toast(why(e)); } };
+  return [el('h2.tape', {style: 'margin-top:4px'}, i.room), el('div.stackv', {},
+    el('p.meta', {}, `#${i.n} · Reported ${day(i.createdAt)}${i.byName ? ' by ' + i.byName : ''} · `, el('span.' + i.status, {}, fixed ? 'Fixed ' + day(i.fixedAt) : 'To fix')),
+    el('p.note', {}, i.note || 'No notes'),
+    el('div.big.stackv', {}, (i.photos || []).map((p, k) => photoImg(p, `Photo ${k + 1} of the issue`, true))),
+    el('div.row', {},
+      el('button.btn.small', {onclick() { mode = 'edit'; drafts.edit = {id: i.id, room: i.room, note: i.note, photos: (i.photos || []).map(p => ({...p})), was: {...i}}; keep(); go('new-notes'); }}, 'Edit'),
+      role === 'owner' && el('button.btn.small.danger', {async onclick() {
+        if (!await ask('Delete this issue and its photos? This cannot be undone.', 'Delete')) return;
+        act(async () => { await cloud.remove(i.id); go(''); for (const p of i.photos || []) cloud.dropPhoto(p.id); toast('Issue deleted'); });
+      }}, 'Delete'))),
+    bar(el('button.btn', {onclick: () => go('')}, 'Back'),
+      el('button.btn.main', {onclick: () => act(async () => { await cloud.patch(i.id, fixed ? {status: 'open', fixedAt: null} : {status: 'fixed', fixedAt: Date.now()}); toast(fixed ? 'Back on the to-fix list' : 'Marked as fixed'); })}, fixed ? 'Not fixed after all' : 'Mark as fixed'))];
+}
+
+/* ---------- step 1: room ---------- */
+const steps = n => el('ol.steps', {}, ['Location','Photos','Notes'].map((t, k) => el('li' + (k <= n ? '.on' : ''), k === n ? {'aria-current': 'step'} : {}, t)));
+function roomStep() {
+  const d = draft();
+  const choose = r => { d.room = r; keep(); go('new-photos'); };
+  const mine = extraRooms.filter(r => !!r.out === outside);
+  const input = el('input', {type: 'text', id: 'newRoom', maxLength: 40, placeholder: outside ? 'For example, Pool' : 'For example, Sunroom', autocomplete: 'off'});
+  const add = async e => {
+    e.preventDefault(); const name = input.value.trim().replace(/\s+/g, ' '); if (!name) return input.focus();
+    const have = allRooms().find(r => same(r, name));
+    if (!have) { try { await cloud.addRoom(newId(), name, outside); } catch (x) { return toast(why(x)); } }
+    choose(have || name);
+  };
+  return [steps(0), el('div.stackv', {}, el('h2', {}, 'Where is it?'),
+    el('div.seg', {role: 'group', 'aria-label': 'Inside or outside'}, [[false,'Inside'],[true,'Outside']].map(([k, t]) => el('button', {'aria-pressed': outside === k, onclick() { outside = k; editRooms = false; render(); }}, t))),
+    el('div.rooms', {}, roomsOn(outside).map(r => el('button', {'aria-pressed': d.room === r, onclick: () => choose(r)}, r))),
+    el('form', {onsubmit: add}, el('label', {htmlFor: 'newRoom'}, outside ? 'Not listed? Add an outside location' : 'Not listed? Add an inside location'), el('div.row', {style: 'flex-wrap:nowrap'}, input, el('button.btn', {}, 'Add'))),
+    mine.length > 0 && el('div', {}, el('button.btn.small', {onclick() { editRooms = !editRooms; render(); }}, editRooms ? 'Done' : 'Remove an added location'),
+      editRooms && el('div.rooms', {style: 'margin-top:10px'}, mine.map(r => el('button', {async onclick() { if (await ask(`Remove ${r.name} from the list of locations? Issues already saved there stay.`, 'Remove')) cloud.removeRoom(r.id).catch(e => toast(why(e))); }}, 'Remove ' + r.name))))),
+    bar(el('button.btn', {onclick: leave}, 'Cancel'), d.room && el('button.btn.main', {onclick: () => go('new-photos')}, 'Next: photos'))];
+}
+async function leave() {
+  if (mode === 'new' && !draft().room && !draft().photos.length && !draft().note) { drafts.new = null; keep(); }
+  if (mode === 'edit') { const id = draft().id; drafts.edit = null; await keep(); mode = 'new'; keep(); return go('issue-' + id); }
+  go('');
+}
+
+/* ---------- step 2: photos ---------- */
+const shoot = (which, at = -1) => { swapAt = at; $(which).value = ''; $(which).click(); };
+for (const id of ['cam', 'gal']) $(id).onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  toast('Preparing photo…');
+  try { pending = await prepare(f); $('toast').hidden = true; go('new-check'); }
+  catch { toast('That photo could not be opened. Please take it again.'); }
+};
+async function prepare(file) {
+  const bmp = await createImageBitmap(file, {imageOrientation: 'from-image'});
+  const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
+  const c = el('canvas', {width: w, height: h}); c.getContext('2d').drawImage(bmp, 0, 0, w, h);
+  let blob; for (const q of [.82, .7, .55, .4]) { blob = await new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('encode')), 'image/jpeg', q)); if (blob.size <= 600000) break; }
+  const side = Math.min(w, h), small = el('canvas', {width: 180, height: 180}); small.getContext('2d').drawImage(c, (w - side) / 2, (h - side) / 2, side, side, 0, 0, 180, 180);
+  // rough blur and brightness check on a small grey copy
+  const s = 480 / Math.max(w, h), a = Math.round(w * s), b = Math.round(h * s), t = el('canvas', {width: a, height: b}), x = t.getContext('2d');
+  x.drawImage(bmp, 0, 0, a, b); bmp.close();
+  const px = x.getImageData(0, 0, a, b).data, g = new Float32Array(a * b); let light = 0;
+  for (let i = 0; i < g.length; i++) { g[i] = .3 * px[i*4] + .59 * px[i*4+1] + .11 * px[i*4+2]; light += g[i]; }
+  let sum = 0, sq = 0, n = 0;
+  for (let y = 1; y < b - 1; y++) for (let q = 1; q < a - 1; q++) { const i = y * a + q, l = 4 * g[i] - g[i-1] - g[i+1] - g[i-a] - g[i+a]; sum += l; sq += l * l; n++; }
+  light /= g.length; const sharp = sq / n - (sum / n) ** 2;
+  return {blob, w, h, thumb: small.toDataURL('image/jpeg', .7), hint: light < 45 ? 'This photo looks dark. Try turning on a light.' : sharp < 25 ? 'This photo may be blurry. Tap it to zoom in and check.' : ''};
+}
+function photoStep() {
+  const d = draft(), n = d.photos.length;
+  return [steps(1), el('div.stackv', {}, el('h2', {}, n ? `${d.room}: ${n} of ${MAX_PHOTOS} photos` : `${d.room}: take a photo`),
+    n === 0 && el('p', {}, 'Take one or two. A close-up plus a wider shot makes the spot easy to find.'),
+    n > 0 && el('div.shots', {}, d.photos.map((p, k) => el('div.shot', {}, photoImg(p, `Photo ${k + 1}`, true),
+      el('button.btn.small', {onclick: () => shoot('cam', k)}, 'Retake'),
+      el('button.btn.small', {onclick() { d.photos.splice(k, 1); keep(); render(); }}, 'Remove')))),
+    n < MAX_PHOTOS && el('div.row', {}, el('button.btn' + (n ? '' : '.main'), {onclick: () => shoot('cam')}, n ? 'Take a second photo' : 'Open camera'), el('button.btn', {onclick: () => shoot('gal')}, 'Choose from gallery'))),
+    bar(el('button.btn', {onclick() { outside = isOut(d.room); go('new-room'); }}, 'Back'), el('button.btn.main', {disabled: !n, onclick: () => go('new-notes')}, 'Next: notes'))];
+}
+function checkStep() {
+  const view = el('div.view', {}, el('img', {src: blobUrl(pending.blob), alt: 'The photo you just took. Tap to zoom.'}));
+  view.firstChild.onclick = e => { const r = e.target.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+    if (view.classList.toggle('zoom')) { view.scrollLeft = view.scrollWidth * fx - view.clientWidth / 2; view.scrollTop = view.scrollHeight * fy - view.clientHeight / 2; } };
+  return [el('div.check', {}, view, el('div.foot', {}, el('p', {role: 'status'}, pending.hint || 'Is the problem clear? Tap the photo to zoom in.'),
+    el('div.row', {style: 'flex-wrap:nowrap'}, el('button.btn', {onclick: () => shoot('cam', swapAt)}, 'Retake'),
+      el('button.btn.main', {onclick() {
+        const d = draft(), p = {blob: pending.blob, w: pending.w, h: pending.h, thumb: pending.thumb};
+        if (swapAt >= 0 && d.photos[swapAt]) d.photos[swapAt] = p; else if (d.photos.length < MAX_PHOTOS) d.photos.push(p);
+        pending = null; swapAt = -1; keep(); history.replaceState(null, '', '#new-photos'); render();
+      }}, 'Use this photo'))))];
+}
+
+/* ---------- step 3: notes and voice ---------- */
+let mic = null, micState = 'idle';
+const appendNote = t => {
+  const d = draft(), box = $('noteBox'); if (!d) return;
+  const now = box ? box.value : d.note; d.note = !now ? t.trimStart() : now + (/\s$/.test(now) || /^\s/.test(t) ? '' : ' ') + t;
+  if (box) { box.value = d.note; box.scrollTop = box.scrollHeight; } keepSoon();
+};
+function paintMic() {
+  const b = $('micBtn'); if (!b) return;
+  b.setAttribute('aria-pressed', micState === 'listening'); b.disabled = micState === 'finishing';
+  b.textContent = {idle: 'Speak your notes', starting: 'Starting…', listening: 'Listening. Tap to stop', finishing: 'Finishing…'}[micState];
+}
+function setupMic() {
+  mic = speech(); if (!mic) return;
+  mic.onFinal(e => appendNote(e.text));
+  mic.onPartial(e => { if ($('partial')) $('partial').textContent = e.text; });
+  mic.onState(e => { micState = e.state; paintMic(); if (e.error) toast(e.error === 'not-allowed' ? 'The microphone is blocked. Allow it in Chrome\'s site settings, or use the microphone on your keyboard.' : 'Voice stopped working. Try again, or use the microphone on your keyboard.'); });
+}
+async function stopMic() { if (mic && micState !== 'idle') try { await mic.stop(); } catch {} }
+function micClick() {
+  if (micState !== 'idle') return stopMic();
+  mic.start().catch(() => toast('Voice did not start. Try again, or use the microphone on your keyboard.'));
+}
+function noteStep() {
+  const d = draft();
+  const box = el('textarea', {id: 'noteBox', maxLength: 5000, value: d.note, placeholder: 'For example: crack in the drywall above the window, about 30 cm long', oninput() { d.note = box.value; keepSoon(); }});
+  return [steps(2), el('div.stackv', {}, el('div.row', {style: 'justify-content:space-between'}, el('h2', {}, d.room), el('button.btn.small', {onclick() { outside = isOut(d.room); go('new-room'); }}, 'Change')),
+    d.photos.length > 0 && el('button', {'aria-label': 'Change photos', style: 'border:0;background:none;padding:0;display:flex;gap:10px;text-align:left', onclick: () => go('new-photos')}, d.photos.map((p, k) => { const i = photoImg(p, `Photo ${k + 1}`); i.style = 'width:84px;height:84px;object-fit:cover;border-radius:4px'; return i; })),
+    el('div', {}, el('label', {htmlFor: 'noteBox'}, 'What is wrong?'), box),
+    mic ? el('div', {}, el('button.btn.mic', {id: 'micBtn', style: 'width:100%', 'aria-pressed': micState === 'listening', onclick: micClick}, micState === 'listening' ? 'Listening. Tap to stop' : 'Speak your notes'), el('p.partial', {id: 'partial', style: 'margin-top:6px'}))
+      : el('p.box', {}, 'To speak instead of typing, tap the box above, then the microphone on your phone\'s keyboard.')),
+    bar(el('button.btn', {onclick: mode === 'edit' ? leave : () => go('new-photos')}, mode === 'edit' ? 'Cancel' : 'Back'), el('button.btn.main', {id: 'saveBtn', disabled: saving, onclick: save}, saving ? 'Saving…' : 'Save issue'))];
+}
+async function save() {
+  if (saving) return;
+  saving = true; $('saveBtn').disabled = true; $('saveBtn').textContent = 'Saving…';
+  const m = mode, d = drafts[m];
+  try {
+    await stopMic();
+    if (!d.room) throw {say: 'Choose a location first.'};
+    if (!d.photos.length) throw {say: 'Add at least one photo first.'};
+    if (!d.note.trim()) throw {say: 'Add a short note first, typed or spoken.'};
+    for (const p of d.photos) p.id ||= newId();
+    const photos = d.photos.map(({id, w, h, thumb}) => ({id, w, h, thumb})), {id: _, ...was} = d.was || {};
+    const n = d.was?.n ?? Math.max(0, ...issues.map(i => i.n || 0)) + 1;
+    const live = issues.find(i => i.id === d.id);
+    const how = await cloud.save(d.id, {n, createdAt: Date.now(), status: 'open', fixedAt: null, ...was, ...(d.was && live ? {status: live.status, fixedAt: live.fixedAt ?? null} : {}), room: d.room, note: d.note.trim(), photos}, d.photos.filter(p => p.blob));
+    clearTimeout(keepTimer); drafts[m] = null; await keep(); mode = 'new'; local.set('mode', mode);
+    const kept = new Set(photos.map(p => p.id)); for (const p of d.was?.photos || []) if (!kept.has(p.id)) cloud.dropPhoto(p.id);
+    saving = false; toast((m === 'edit' ? 'Changes saved' : `Issue #${n} saved`) + (how === 'queued' ? ' on this phone. It will be sent when you have a signal.' : '')); filter = 'open';
+    go(m === 'edit' ? 'issue-' + d.id : '');
+  } catch (e) { saving = false; if ($('saveBtn')) { $('saveBtn').disabled = false; $('saveBtn').textContent = 'Save issue'; } toast(e.say || why(e) + ' Your issue is still here, so you can try again.'); }
+}
+function why(e) {
+  return e?.say || {'permission-denied': 'Your account is not allowed to do that.', 'resource-exhausted': 'The free daily limit was reached or storage is full. Try again tomorrow.', unauthenticated: 'Please sign in again.'}[e?.code] || 'Could not reach your list. Check your connection.';
+}
+
+/* ---------- sign-in and people ---------- */
+async function doSignIn() {
+  try { await cloud.signIn(); } catch (e) { if (!['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code)) toast({'auth/popup-blocked': 'Chrome blocked the sign-in window. Allow pop-ups for this page and try again.', 'auth/unauthorized-domain': 'This web address is not on the allowed list in Firebase yet.'}[e.code] || 'Sign-in did not work. Please try again.'); }
+}
+async function doSignOut() { try { await cloud.signOut(); for (const k of ['draft-new', 'draft-edit', 'mode']) await local.del(k); location.hash = ''; location.reload(); } catch (e) { toast(why(e)); } }
+function gateView() {
+  const box = (title, text, ...b) => [el('div.empty', {}, el('h2', {}, title), el('p', {style: 'margin:8px 0 20px'}, text), ...b)];
+  if (gate === 'setup') return box('Setup is not finished', 'Add your Firebase project details to firebase-config.js. The README has the steps.');
+  if (gate === 'out') return box('Sign in to see the list', 'Use the Google account that was invited.', el('button.btn.main', {id: 'signIn', onclick: doSignIn}, 'Sign in with Google'));
+  if (gate === 'denied') return box('This account is not invited', `${user.email} does not have access. Ask the owner to add it, or use another account.`, el('div.row', {}, el('button.btn.main', {onclick: check}, 'Check again'), el('button.btn', {onclick: doSignOut}, 'Use another account')));
+  if (gate === 'offline') return box('No connection', 'The app could not check your account.', el('button.btn.main', {onclick: check}, 'Try again'));
+  return [el('p', {}, 'Loading…')];
+}
+function peopleView() {
+  const input = el('input', {type: 'email', id: 'invite', placeholder: 'name@gmail.com', autocomplete: 'off'});
+  const add = async e => { e.preventDefault(); const m = input.value.trim().toLowerCase(); if (!/^[^@\s/]+@[^@\s/]+$/.test(m)) return toast('Enter their full Google email address.'); if (people.some(p => p.id === m)) return toast('They already have access.'); try { await cloud.invite(m); input.value = ''; if (location.hash === '#people') render(); toast(m + ' can now sign in'); } catch (x) { toast(why(x)); } };
+  return [el('div.stackv', {}, el('h2', {}, role === 'owner' ? 'People and account' : 'Account'),
+    el('p', {}, `Signed in as ${user.email}`), el('div', {}, el('button.btn.small', {onclick: doSignOut}, 'Sign out')),
+    role === 'owner' && el('div.stackv', {}, el('h2', {}, 'Who can use the list'),
+      people.map(p => el('div.row', {style: 'justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:10px;flex-wrap:nowrap'}, el('span', {style: 'overflow-wrap:anywhere'}, p.id, el('span.meta', {}, p.role === 'owner' ? ' (owner)' : '')),
+        p.role !== 'owner' && el('button.btn.small.danger', {async onclick() { if (await ask(`Remove ${p.id}? They will no longer see the list. Issues they added stay.`, 'Remove')) cloud.uninvite(p.id).catch(x => toast(why(x))); }}, 'Remove'))),
+      el('form', {onsubmit: add}, el('label', {htmlFor: 'invite'}, 'Add someone by their Google email'), el('div.row', {style: 'flex-wrap:nowrap'}, input, el('button.btn', {}, 'Add'))))),
+    bar(el('button.btn', {onclick: () => go('')}, 'Back to list'))];
+}
+
+/* ---------- report ---------- */
+let want = 'open', wantRoom = '', busy = '';
+function reportView() {
+  const list = pick(want).filter(i => !wantRoom || (wantRoom === '@in' ? !isOut(i.room) : wantRoom === '@out' ? isOut(i.room) : i.room === wantRoom)), rooms = [...byRoom(issues).keys()];
+  return [el('div.stackv', {}, el('h2', {}, 'Create a report'),
+    el('div.seg', {role: 'group', 'aria-label': 'Issues to include'}, [['open','To fix'],['fixed','Fixed'],['all','All']].map(([k, t]) => el('button', {'aria-pressed': want === k, disabled: !!busy, onclick() { want = k; render(); }}, t))),
+    el('div', {}, el('label', {htmlFor: 'roomPick'}, 'Location'), el('select', {id: 'roomPick', disabled: !!busy, onchange(e) { wantRoom = e.target.value; render(); }}, [['','Whole property'],['@in','Everything inside'],['@out','Everything outside'],...rooms.map(r => [r, r])].map(([v, t]) => el('option', {value: v, selected: v === wantRoom}, t)))),
+    el('p', {role: 'status', id: 'busy'}, busy || (list.length ? `${list.length} ${list.length === 1 ? 'issue' : 'issues'}, with photos and notes.` : 'No issues match. Choose something else above.')),
+    el('button.btn.main', {disabled: !list.length || !!busy, onclick: () => make('pdf', list)}, 'PDF, to print or send'),
+    el('button.btn', {disabled: !list.length || !!busy, onclick: () => make('xlsx', list)}, 'Excel, to sort and edit')),
+    bar(el('button.btn', {onclick: () => go('')}, 'Back to list'))];
+}
+const libs = {};
+const lib = u => libs[u] ||= new Promise((ok, no) => { const s = el('script', {src: u, onload: ok, onerror() { delete libs[u]; no({say: 'The report tool could not load. Check your connection.'}); }}); document.head.append(s); });
+const say = t => { busy = t; if ($('busy')) $('busy').textContent = t; };
+async function make(kind, list) {
+  say('Getting ready…'); render();
+  try {
+    const items = [...byRoom(list).values()].flat(); let missing = 0;
+    const pics = new Map(), all = items.flatMap(i => i.photos || []);
+    for (let k = 0; k < all.length; k++) { say(`Adding photo ${k + 1} of ${all.length}…`); try { pics.set(all[k].id, await loadPic(all[k].id)); } catch { missing++; } }
+    say('Building the file…');
+    const data = await (kind === 'pdf' ? makePdf : makeXlsx)(items, pics);
+    const d = new Date(), stamp = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, '0')).join('-');
+    const a = el('a', {href: URL.createObjectURL(data), download: `Home deficiencies ${stamp}.${kind}`}); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    toast(missing ? `Report saved to Downloads, but ${missing} ${missing === 1 ? 'photo' : 'photos'} could not be included` : 'Report saved. Look in your Downloads folder.');
+  } catch (e) { toast(e?.say || 'The report could not be created. Please try again.'); console.error(e); }
+  busy = ''; if (location.hash === '#report') render();
+}
+async function loadPic(id) {
+  const b = await createImageBitmap(await cloud.photo(id)), k = Math.min(1, 1100 / Math.max(b.width, b.height));
+  const c = el('canvas', {width: Math.round(b.width * k), height: Math.round(b.height * k)}); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); b.close();
+  return {data: c.toDataURL('image/jpeg', .8), w: c.width, h: c.height};
+}
+const fit = (p, w, h) => { const k = Math.min(w / p.w, h / p.h); return [p.w * k, p.h * k]; };
+const heading = () => ({open: 'Issues to fix', fixed: 'Fixed issues', all: 'All issues'}[want] + (wantRoom ? ', ' + ({'@in': 'inside', '@out': 'outside'}[wantRoom] || wantRoom) : ''));
+
+async function makeXlsx(items, pics) {
+  await lib('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
+  const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('Deficiencies', {views: [{state: 'frozen', ySplit: 1}], pageSetup: {orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: '1:1'}});
+  ws.columns = [['No.',7],['Area',10],['Location',22],['Issue',48],['Status',11],['Reported',14],['Fixed',14],['Reported by',20],['Photo 1',24],['Photo 2',24]].map(([header, width]) => ({header, width}));
+  const top = ws.getRow(1); top.height = 24;
+  top.eachCell(c => { c.font = {bold: true, color: {argb: 'FFFFFFFF'}}; c.fill = {type: 'pattern', pattern: 'solid', fgColor: {argb: 'FF1769B0'}}; c.alignment = {vertical: 'middle'}; });
+  // Excel dates carry no time zone, so store the local calendar day
+  const d8 = t => { if (!t) return null; const d = new Date(t); return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); };
+  items.forEach((i, k) => {
+    const r = ws.addRow([i.n, isOut(i.room) ? 'Outside' : 'Inside', i.room, i.note, i.status === 'fixed' ? 'Fixed' : 'To fix', d8(i.createdAt), d8(i.fixedAt), i.byName || '']);
+    const lines = String(i.note).split('\n').reduce((s, l) => s + Math.max(1, Math.ceil(l.length / 46)), 0);
+    r.height = Math.min(400, Math.max(126, lines * 15 + 8)); r.alignment = {vertical: 'top', wrapText: true};
+    for (const c of [6, 7]) r.getCell(c).numFmt = 'yyyy-mm-dd';
+    for (let c = 1; c <= 10; c++) r.getCell(c).border = {bottom: {style: 'thin', color: {argb: 'FFC5D5E2'}}};
+    (i.photos || []).slice(0, 2).forEach((p, j) => { const pic = pics.get(p.id); if (!pic) { r.getCell(9 + j).value = 'Photo unavailable'; return; }
+      const [width, height] = fit(pic, 160, 158); ws.addImage(wb.addImage({base64: pic.data, extension: 'jpeg'}), {tl: {col: 8 + j + .03, row: k + 1 + .03}, ext: {width, height}, editAs: 'oneCell'}); });
+  });
+  ws.autoFilter = {from: 'A1', to: 'G1'};
+  return new Blob([await wb.xlsx.writeBuffer()]);
+}
+
+async function makePdf(items, pics) {
+  await lib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+  const pdf = new jspdf.jsPDF({unit: 'mm', format: 'letter'}), W = 215.9, H = 279.4, M = 15, end = H - 16; let y = 34;
+  // the built-in PDF font covers Western letters only
+  const t = s => String(s ?? '').replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014]/g, '-').replace(/\u2026/g, '...').replace(/[^\n\x20-\x7e\xa0-\xff]/g, '');
+  const text = (s, x, yy, size, bold, rgb = [16,32,46]) => { pdf.setFont('helvetica', bold ? 'bold' : 'normal'); pdf.setFontSize(size); pdf.setTextColor(...rgb); pdf.text(s, x, yy); };
+  const page = () => { pdf.addPage(); y = M + 4; };
+  pdf.setFillColor(23, 105, 176); pdf.rect(0, 0, W, 25, 'F');
+  text('Home deficiencies', M, 12, 20, true, [255,255,255]); text(t(`${heading()} (${items.length}) - ${day(Date.now())}`), M, 19, 11, false, [255,255,255]);
+  let room = null;
+  for (const i of items) {
+    const ps = (i.photos || []).slice(0, 2).map(p => pics.get(p.id)).filter(Boolean).map(p => ({p, s: fit(p, 90, 78)})), ph = Math.max(0, ...ps.map(q => q.s[1]));
+    pdf.setFont('helvetica', 'normal'); pdf.setFontSize(11); const lines = pdf.splitTextToSize(t(i.note) || 'No notes', W - 2 * M);
+    if (y + (i.room !== room ? 12 : 0) + 7 + Math.min(lines.length, 6) * 5 + ph + 4 > end) page();
+    if (i.room !== room) { room = i.room; pdf.setFillColor(227, 240, 251); pdf.rect(M, y - 5, W - 2 * M, 8, 'F'); text(t((isOut(room) ? 'Outside: ' : 'Inside: ') + room), M + 3, y + .7, 13, true); y += 11; }
+    text(`#${i.n}`, M, y, 11, true); text(t(`Reported ${day(i.createdAt)}${i.byName ? ' by ' + i.byName : ''}   ${i.status === 'fixed' ? 'Fixed ' + day(i.fixedAt) : 'To fix'}`), M + 14, y, 10, false, [82,99,114]); y += 6;
+    for (const l of lines) { if (y > end) page(); text(l, M, y, 11); y += 5; }
+    if (ps.length) { if (y + ph > end) page(); ps.forEach((q, k) => pdf.addImage(q.p.data, 'JPEG', M + k * 95, y - 2, q.s[0], q.s[1])); y += ph + 2; }
+    pdf.setDrawColor(197, 213, 226); pdf.line(M, y + 1, W - M, y + 1); y += 9;
+  }
+  const n = pdf.getNumberOfPages(); for (let k = 1; k <= n; k++) { pdf.setPage(k); text(`Page ${k} of ${n}`, W - M - 20, H - 8, 9, false, [82,99,114]); }
+  return pdf.output('blob');
+}
+
+/* ---------- start ---------- */
+$('reportBtn').onclick = () => go('report');
+const note = t => { $('offline').textContent = t; $('offline').hidden = !t; };
+const calm = () => { const h = location.hash; return h === '' || h === '#report' && !busy && document.activeElement !== $('roomPick') || h.startsWith('#issue-') || h === '#new-room' && document.activeElement !== $('newRoom'); };
+let opened = false, slow;
+async function check() {
+  gate = 'loading'; render();
+  try { role = await cloud.role(); } catch (e) { gate = e.code === 'permission-denied' ? 'denied' : 'offline'; return render(); }
+  gate = role ? 'in' : 'denied'; render();
+  if (!role || opened) return;
+  opened = true;
+  slow = setTimeout(() => note('Your list is taking a while to load. Check your connection.'), 10000);
+  const fail = e => { clearTimeout(slow); if (e.code === 'permission-denied') { gate = 'denied'; opened = false; issues = []; return render(); } note(why(e)); };
+  cloud.open((rows, cached) => { issues = rows; if (!cached || rows.length) loaded = true; if (!cached) { clearTimeout(slow); note(''); } if (calm()) render(); else if (loaded) $('count').textContent = `${pick('open').length} to fix`; },
+    rows => { extraRooms = rows; if (calm()) render(); }, fail);
+  if (role === 'owner') cloud.watchPeople(rows => { people = rows; if (location.hash === '#people' && !$('invite')?.value) render(); }, () => {});
+}
+(async () => {
+  if (!configured) { gate = 'setup'; return render(); }
+  [drafts.new, drafts.edit, mode] = await Promise.all([local.get('draft-new'), local.get('draft-edit'), local.get('mode')]);
+  drafts.new ||= null; drafts.edit ||= null; mode ||= 'new';
+  render(); setupMic();
+  cloud.onLateError(e => toast('An entry could not be sent. ' + why(e)));
+  cloud.watchUser(u => { user = u; if (u) check(); else { gate = 'out'; render(); } });
+})();
+</script>
+</body>
+</html>

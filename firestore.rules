@@ -1,0 +1,58 @@
+rules_version = '2';
+// Who can do what. Nobody gets in without a Google sign-in AND an entry in "members".
+//   owner:  everything, including deleting issues and inviting people
+//   member: see, add and edit issues, mark them fixed, add locations
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function google() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+    function email() { return request.auth.token.email.lower(); }
+    function mine() { return /databases/$(database)/documents/members/$(email()); }
+    function member() { return google() && exists(mine()); }
+    function owner() { return member() && get(mine()).data.role == 'owner'; }
+
+    match /members/{who} {
+      allow get: if google() && (who == email() || owner());
+      allow list: if owner();
+      // the app can only invite plain members; the first owner is added in the Firebase console
+      allow create: if owner() && who == who.lower() && who.matches('[^@ ]+@[^@ ]+')
+        && request.resource.data.keys().hasOnly(['role']) && request.resource.data.role == 'member';
+      allow delete: if owner() && resource.data.role != 'owner';
+    }
+
+    function goodIssue(d) {
+      return d.keys().hasOnly(['n','createdAt','status','fixedAt','room','note','photos','by','byName'])
+        && d.keys().hasAll(['n','createdAt','status','room','note','photos','by'])
+        && d.n is int && d.createdAt is int
+        && d.status in ['open','fixed']
+        && d.room is string && d.room.size() > 0 && d.room.size() <= 60
+        && d.note is string && d.note.size() <= 5000
+        && d.photos is list && d.photos.size() <= 2
+        && d.byName is string && d.byName.size() <= 200;
+    }
+    match /issues/{id} {
+      allow read: if member();
+      allow create: if member() && goodIssue(request.resource.data) && request.resource.data.by == email();
+      allow update: if member() && goodIssue(request.resource.data)
+        && request.resource.data.by == resource.data.by && request.resource.data.byName == resource.data.byName
+        && request.resource.data.n == resource.data.n && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if owner();
+    }
+    match /photos/{id} {
+      allow get: if member();
+      allow create: if member() && request.resource.data.keys().hasOnly(['by','data'])
+        && request.resource.data.by == email()
+        && request.resource.data.data is bytes && request.resource.data.data.size() <= 900000;
+      allow delete: if owner() || (member() && resource.data.by == email());
+    }
+    match /rooms/{id} {
+      allow read: if member();
+      allow create: if member() && request.resource.data.keys().hasOnly(['name','out'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60 && request.resource.data.out is bool;
+      allow delete: if member();
+    }
+  }
+}
