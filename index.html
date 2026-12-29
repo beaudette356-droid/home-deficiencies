@@ -70,8 +70,11 @@ clip-path:polygon(0 0,100% 0,calc(100% - 6px) 18%,100% 34%,calc(100% - 7px) 52%,
 input[type=text],input[type=email],textarea,select{width:100%;min-height:52px;padding:12px;border:2px solid var(--line);border-radius:6px;background:var(--bg)}
 textarea{min-height:190px;resize:vertical;display:block}
 label{font-weight:600;display:block;margin-bottom:6px}
-.shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.shot{display:grid;gap:8px}
+.shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.shot{display:grid;gap:8px;align-content:start}
+.shot .btn{padding:6px 4px}
+.slot{aspect-ratio:3/4;border:2px dashed var(--tape);border-radius:4px;background:var(--tint);font-weight:600;display:grid;place-content:center;justify-items:center;line-height:1.2;padding:4px}
+.slot b{font-size:34px;line-height:1.1;font-weight:500}
 .shot img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:4px;background:var(--tint);display:block}
 .big img{width:100%;border-radius:4px;display:block;background:var(--tint)}
 .note{white-space:pre-wrap;overflow-wrap:anywhere;font-size:18px}
@@ -110,6 +113,7 @@ import { cloud, configured, speech } from './cloud.js';
 const $ = id => document.getElementById(id);
 const INSIDE = ['Kitchen','Living room','Family room','Dining room','Entry','Mudroom hallway','Kids hallway','Stairs','Primary bedroom','Ensuite','Bedroom 2','Bedroom 3','Bathroom','Powder room','Laundry','Office','Basement','Utility room','Attic','Garage'];
 const OUTSIDE = ['Front of house','Back of house','Left side of house','Right side of house','Roof','Gutters and downspouts','Front porch and steps','Deck','Patio','Driveway','Walkway','Front yard','Back yard','Side yard','Fence and gates','Shed','Outdoor lights and outlets','Outdoor taps','Drainage and grading'];
+const START_PHOTOS = 3; // spots shown before any photo is taken
 const MAX_PHOTOS = 6; // firestore.rules has the same limit
 
 /* ---------- small helpers ---------- */
@@ -330,11 +334,12 @@ async function prepare(file) {
 }
 function photoStep() {
   const d = draft(), n = d.photos.length;
-  return [steps(1), el('div.stackv', {}, el('h2', {}, n ? `${d.room}: ${n} of ${MAX_PHOTOS} photos` : `${d.room}: take a photo`),
-    n === 0 && el('p', {}, `Take at least one, up to ${MAX_PHOTOS}. A close-up plus a wider shot makes the spot easy to find.`),
-    n > 0 && el('div.shots', {}, d.photos.map((p, k) => el('div.shot', {}, photoImg(p, `Photo ${k + 1}`, true),
+  return [steps(1), el('div.stackv', {}, el('h2', {}, n ? `${d.room}: ${n} of ${MAX_PHOTOS} photos` : `${d.room}: take photos`),
+    n === 0 && el('p', {}, `Tap a box to take each photo. One is enough, and you can add up to ${MAX_PHOTOS}. A close-up plus a wider shot makes the spot easy to find.`),
+    el('div.shots', {}, d.photos.map((p, k) => el('div.shot', {}, photoImg(p, `Photo ${k + 1}`, true),
       el('button.btn.small', {onclick: () => shoot('cam', k)}, 'Retake'),
-      el('button.btn.small', {onclick() { d.photos.splice(k, 1); keep(); render(); }}, 'Remove')))),
+      el('button.btn.small', {onclick() { d.photos.splice(k, 1); keep(); render(); }}, 'Remove'))),
+      Array.from({length: Math.max(0, START_PHOTOS - n)}, (_, k) => el('button.slot', {'aria-label': `Take photo ${n + k + 1}`, onclick: () => shoot('cam')}, el('b', {'aria-hidden': 'true'}, '+'), `Photo ${n + k + 1}`))),
     n < MAX_PHOTOS && el('div.row', {}, el('button.btn' + (n ? '' : '.main'), {onclick: () => shoot('cam')}, n ? 'Take another photo' : 'Open camera'), el('button.btn', {onclick: () => shoot('gal')}, 'Choose from gallery')),
     mode === 'edit' && el('div', {}, el('button.btn.small', {onclick: () => go('new-notes')}, 'Edit notes'))),
     mode === 'edit' ? editBar() : bar(el('button.btn', {onclick() { outside = isOut(d.room); go('new-room'); }}, 'Back'), el('button.btn.main', {disabled: !n, onclick: () => go('new-notes')}, 'Next: notes'))];
